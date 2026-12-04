@@ -4,10 +4,7 @@
 
 **Universal QR, Barcode & Label OCR Parcel Counter untuk Kurier Malaysia**
 
-[[https://img.shields.io/badge/Live%20Website-Buka%20Scanner-10B981?style=for-the-badge&logo=googlechrome&logoColor=white]](https://bakwan477.github.io/Parcel-Tracking-Count-/)
-[[https://img.shields.io/badge/HTML5-Single%20File-E34F26?style=for-the-badge&logo=html5&logoColor=white]](https://developer.mozilla.org/en-US/docs/Web/HTML)
-[[https://img.shields.io/badge/Tailwind_CSS-3.4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white]](https://tailwindcss.com/)
-[[https://img.shields.io/badge/Hosted%20on-GitHub%20Pages-181717?style=for-the-badge&logo=github&logoColor=white]](https://pages.github.com/)
+
 
 *Alat hitung parcel berbasis web yang cepat dan ramah smartphone, lengkap dengan deteksi repeat otomatis, LED status, voice alert, serta export laporan Excel & PDF.*
 
