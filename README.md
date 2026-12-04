@@ -1,6 +1,6 @@
 <div align="center">
 
-# 📦 Parcel Counter MY
+# 📦 Parcel Counter MY 🇲🇾
 
 **Universal QR, Barcode & Label OCR Parcel Counter untuk Kurier Malaysia**
 
