@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Universal Parcel Counter MY — Barcode, QR &amp; OCR Scanner (Anti-Repeat)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    @keyframes flashSuccess {
+      0% { background-color: #10b981; transform: scale(1.01); }
+      100% { background-color: #ecfdf5; transform: scale(1); }
+    }
+    @keyframes flashRepeat {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .anim-success {
+      animation: flashSuccess 0.45s ease-out;
+    }
+    .anim-repeat {
+      animation: flashRepeat 0.38s ease-in-out;
+    }
+    @keyframes ledPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.15); }
+    }
+    .led-green-on {
+      background-color: #10b981 !important;
+      box-shadow: 0 0 16px 4px rgba(16, 185, 129, 0.75), inset 0 0 6px #d1fae5;
+      animation: ledPulse 0.45s ease-in-out 2;
+    }
+    .led-red-on {
+      background-color: #ef4444 !important;
+      box-shadow: 0 0 18px 5px rgba(239, 68, 68, 0.8), inset 0 0 6px #fee2e2;
+      animation: ledPulse 0.35s ease-in-out 3;
+    }
+    #qr-reader {
+      border: none !important;
+      border-radius: 0.75rem;
+      overflow: hidden;
+      background: #0f172a;
+    }
+    #qr-reader video {
+      width: 100% !important;
+      height: auto !important;
+      min-height: 220px;
+      display: block !important;
+      border-radius: 0.75rem;
+      object-fit: cover;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-200">
+
+  <!-- Smartphone Frame Wrapper -->
+  <div id="appWrapper" class="w-full max-w-md mx-auto min-h-screen bg-slate-100 shadow-2xl flex flex-col border-x border-slate-300/70 transition-all">
+
+  <!-- Top Header -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+    <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-emerald-500 flex items-center justify-center shadow-inner shrink-0">
+          <i data-lucide="package-check" class="w-5 h-5 text-white"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm font-bold leading-tight tracking-tight truncate">Parcel Counter MY</h1>
+          <p class="text-[10px] text-slate-400 truncate">QR · Barcode · OCR · Anti-Repeat</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btnToggleAudio" type="button" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
+          <i id="iconAudio" data-lucide="volume-2" class="w-3.5 h-3.5 text-emerald-400"></i>
+          <span id="labelAudio">Beep: ON</span>
+        </button>
+        <button id="btnToggleVoice" type="button" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
+          <i id="iconVoice" data-lucide="mic" class="w-3.5 h-3.5 text-sky-400"></i>
+          <span id="labelVoice">Voice: ON</span>
+        </button>
+        <button id="btnResetSession" type="button" class="inline-flex items-center justify-center p-1.5 rounded-lg text-xs font-semibold bg-rose-600/90 hover:bg-rose-600 text-white transition" title="Reset Session">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main id="scannerView" class="flex-1 px-3 py-3 space-y-3">
+
+    <!-- Live Status & LED Banner -->
+    <div id="statusBanner" class="rounded-2xl border-2 border-slate-200 bg-white p-3 shadow-sm transition-all space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span id="statusBadge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">READY TO SCAN</span>
+          <span id="statusCourier" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full"></span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnTestOk" type="button" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition">
+            Test Beep
+          </button>
+          <button id="btnTestRepeat" type="button" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 transition">
+            Test Repeat
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <div id="statusIconWrap" class="w-10 h-10 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center shrink-0">
+          <i id="statusIcon" data-lucide="scan-barcode" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <p id="statusTitle" class="text-sm font-bold text-slate-900 truncate">Scan barcode, QR, or use OCR</p>
+          <p id="statusSub" class="text-[11px] text-slate-500 leading-snug">Duplicates are automatically blocked.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Compact Mobile KPI Grid -->
+    <section class="space-y-2">
+      <div class="grid grid-cols-2 gap-2">
+        <div class="bg-slate-900 text-white rounded-2xl p-3 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Unique Parcels</p>
+            <p id="statTotal" class="text-3xl font-extrabold mt-0.5 tabular-nums">0</p>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+            <i data-lucide="boxes" class="w-5 h-5"></i>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3 border border-rose-200 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-[10px] font-semibold text-rose-600 uppercase">Repeats Blocked</p>
+            <p id="statRepeat" class="text-3xl font-extrabold text-rose-600 mt-0.5 tabular-nums">0</p>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-500 flex items-center justify-center shrink-0">
+            <i data-lucide="shield-alert" class="w-5 h-5"></i>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-4 gap-1.5 text-center">
+        <div class="bg-white rounded-xl py-2 px-1.5 border border-orange-200 shadow-xs">
+          <p class="text-[10px] font-bold text-orange-600 uppercase">SPXMY</p>
+          <p id="statSPX" class="text-lg font-extrabold text-slate-900 tabular-nums leading-tight mt-0.5">0</p>
+        </div>
+        <div class="bg-white rounded-xl py-2 px-1.5 border border-red-200 shadow-xs">
+          <p class="text-[10px] font-bold text-red-600 uppercase">J&amp;T</p>
+          <p id="statJNT" class="text-lg font-extrabold text-slate-900 tabular-nums leading-tight mt-0.5">0</p>
+        </div>
+        <div class="bg-white rounded-xl py-2 px-1.5 border border-amber-200 shadow-xs">
+          <p class="text-[10px] font-bold text-amber-700 uppercase">Pos Laju</p>
+          <p id="statPosLaju" class="text-lg font-extrabold text-slate-900 tabular-nums leading-tight mt-0.5">0</p>
+        </div>
+        <div class="bg-white rounded-xl py-2 px-1.5 border border-slate-200 shadow-xs">
+          <p class="text-[10px] font-bold text-slate-600 uppercase">Other</p>
+          <p id="statOther" class="text-lg font-extrabold text-slate-900 tabular-nums leading-tight mt-0.5">0</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Single-Column Smartphone Workspace -->
+    <div class="space-y-3">
+
+      <!-- Scanner & OCR Controls -->
+      <section class="space-y-3">
+
+        <!-- Universal Camera Scanner + OCR Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <i data-lucide="camera" class="w-5 h-5 text-slate-700 shrink-0"></i>
+              <h2 class="text-sm font-bold text-slate-900 truncate">Universal Scanner (QR, Barcode &amp; OCR)</h2>
+            </div>
+            <span id="camStatePill" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 shrink-0">Camera Off</span>
+          </div>
+
+          <!-- Dual LED Notification Module (Inside Camera Column) -->
+          <div class="flex items-center justify-between px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 shadow-inner">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">LED Status</span>
+            <div class="flex items-center gap-3">
+              <div class="flex items-center gap-1.5">
+                <span id="ledGreen" class="w-4 h-4 rounded-full bg-slate-700 border border-slate-600 transition-all inline-block"></span>
+                <span class="text-[11px] font-bold tracking-wide text-slate-200 uppercase">Success</span>
+              </div>
+              <div class="w-px h-4 bg-slate-700"></div>
+              <div class="flex items-center gap-1.5">
+                <span id="ledRed" class="w-4 h-4 rounded-full bg-slate-700 border border-slate-600 transition-all inline-block"></span>
+                <span class="text-[11px] font-bold tracking-wide text-slate-200 uppercase">Repeat</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="relative rounded-xl overflow-hidden bg-slate-900 min-h-[220px] flex items-center justify-center">
+            <div id="qr-reader" class="w-full"></div>
+            <div id="camPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center text-center p-5 text-slate-300 pointer-events-none">
+              <i data-lucide="qr-code" class="w-12 h-12 text-slate-500 mb-2"></i>
+              <p class="text-sm font-semibold text-white">Click "Start Camera" to scan</p>
+              <p class="text-xs text-slate-400 mt-1">Supports all QR &amp; Barcode formats (Code 128, EAN, PDF417, DataMatrix, etc.)</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <button id="btnStartCam" type="button" class="inline-flex items-center justify-center gap-1.5 px-2.5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition shadow-sm">
+              <i data-lucide="video" class="w-4 h-4"></i>
+              <span>Start Camera</span>
+            </button>
+            <button id="btnSnapOCR" type="button" disabled class="inline-flex items-center justify-center gap-1.5 px-2.5 py-2.5 rounded-xl text-xs font-bold bg-slate-200 text-slate-500 disabled:opacity-50 enabled:bg-sky-600 enabled:hover:bg-sky-700 enabled:text-white transition">
+              <i data-lucide="scan-text" class="w-4 h-4"></i>
+              <span>Snap &amp; OCR</span>
+            </button>
+            <button id="btnStopCam" type="button" disabled class="inline-flex items-center justify-center gap-1.5 px-2.5 py-2.5 rounded-xl text-xs font-bold bg-slate-200 text-slate-500 disabled:opacity-50 enabled:bg-rose-600 enabled:hover:bg-rose-700 enabled:text-white transition">
+              <i data-lucide="video-off" class="w-4 h-4"></i>
+              <span>Stop</span>
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100 text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+              <label for="selectResolution" class="text-slate-600 font-medium">Res:</label>
+              <select id="selectResolution" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700" title="Camera Resolution">
+                <option value="auto">Auto</option>
+                <option value="720p" selected>HD 720p</option>
+                <option value="1080p">FHD 1080p</option>
+                <option value="480p">SD 480p</option>
+              </select>
+              <label for="selectCooldown" class="text-slate-600 font-medium">Delay:</label>
+              <select id="selectCooldown" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700">
+                <option value="1500">1.5s</option>
+                <option value="2500" selected>2.5s</option>
+                <option value="0">0s</option>
+              </select>
+              <label class="inline-flex items-center gap-1 text-slate-600 font-medium cursor-pointer" title="Ignore partial/short sorting codes">
+                <input id="chkMinLength" type="checkbox" checked class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+                <span>Strict Length</span>
+              </label>
+              <label class="inline-flex items-center gap-1 text-slate-600 font-medium cursor-pointer" title="Require 2 matching frames before counting to prevent partial reads">
+                <input id="chkTwoFrame" type="checkbox" checked class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+                <span>2x Verify</span>
+              </label>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer transition" title="Scan barcode/QR from an image file">
+                <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+                <span>Scan Image</span>
+                <input id="inputImageScan" type="file" accept="image/*" class="hidden" />
+              </label>
+              <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-semibold cursor-pointer transition" title="Read tracking number text from a photo using OCR">
+                <i data-lucide="file-scan" class="w-3.5 h-3.5"></i>
+                <span>OCR Photo</span>
+                <input id="inputImageOCR" type="file" accept="image/*" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <!-- OCR Progress & Candidates Panel -->
+          <div id="ocrPanel" class="hidden rounded-xl border border-sky-200 bg-sky-50/70 p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-sky-900 flex items-center gap-1.5">
+                <i data-lucide="scan-text" class="w-4 h-4 text-sky-600"></i>
+                <span id="ocrStatusText">Processing OCR...</span>
+              </span>
+              <button id="btnCloseOCR" type="button" class="text-[11px] font-semibold text-slate-500 hover:text-slate-800">Close</button>
+            </div>
+            <div id="ocrCandidates" class="flex flex-wrap gap-1.5"></div>
+            <p id="ocrRawPreview" class="text-[11px] text-slate-500 line-clamp-2"></p>
+          </div>
+
+          <p id="camErrorMsg" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-lg p-2.5"></p>
+        </div>
+
+        <!-- USB / Manual Input Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <i data-lucide="keyboard" class="w-5 h-5 text-slate-700"></i>
+              <h2 class="text-sm font-bold text-slate-900">USB Scanner / Manual Input</h2>
+            </div>
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+              <input id="chkAutoFocus" type="checkbox" checked class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              <span>Auto-focus</span>
+            </label>
+          </div>
+
+          <form id="manualForm" class="flex gap-2">
+            <input
+              id="inputTracking"
+              type="text"
+              autocomplete="off"
+              placeholder="Scan with USB scanner or type tracking no..."
+              class="flex-1 mono text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 uppercase"
+            />
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition shrink-0">
+              Count
+            </button>
+          </form>
+
+          <div class="pt-1">
+            <p class="text-[11px] font-semibold text-slate-500 mb-1.5">Quick test (click twice on the same code to test Repeat alert):</p>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-sample="SPXMY06626629639C" class="btn-sample px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-orange-50 text-orange-700 hover:bg-orange-100 border border-orange-200 transition mono">SPXMY06626629639C</button>
+              <button type="button" data-sample="MY268365641789Y" class="btn-sample px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-orange-50 text-orange-700 hover:bg-orange-100 border border-orange-200 transition mono">MY268365641789Y</button>
+              <button type="button" data-sample="680063427358515" class="btn-sample px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-red-50 text-red-700 hover:bg-red-100 border border-red-200 transition mono">680063427358515 (JNT)</button>
+              <button type="button" data-sample="EC885794977MY" class="btn-sample px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 transition mono">EC885794977MY</button>
+              <button type="button" data-sample="EC884352567MY" class="btn-sample px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 transition mono">EC884352567MY</button>
+              <button type="button" data-sample="NVMY882716492" class="btn-sample px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 transition mono">NVMY882716492</button>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-3">
+            <span class="text-xs font-medium text-slate-600">Sound Volume:</span>
+            <input id="inputVolume" type="range" min="0" max="100" value="100" class="flex-1 accent-emerald-600 h-1.5 bg-slate-200 rounded-lg cursor-pointer" />
+            <span id="labelVolume" class="text-xs font-bold text-slate-700 w-9 text-right tabular-nums">100%</span>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Scanned List & Export -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+        <div class="p-4 border-b border-slate-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Scanned Parcels Log</h2>
+              <p class="text-xs text-slate-500">Real-time records with automatic universal courier detection</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="btnCopyList" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                <span>Copy</span>
+              </button>
+              <button id="btnExportCSV" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                <span>CSV</span>
+              </button>
+              <button id="btnExportExcel" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+                <i data-lucide="table" class="w-3.5 h-3.5"></i>
+                <span>Excel</span>
+              </button>
+              <button id="btnExportPDF" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition">
+                <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                <span>PDF</span>
+              </button>
+              <button id="btnDeleteAll" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                <span>Delete All</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="inputSearch" type="text" placeholder="Search tracking no..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <select id="filterCourier" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700">
+              <option value="ALL">All Couriers</option>
+              <option value="SPXMY">SPXMY (Shopee Express)</option>
+              <option value="JNT">J&amp;T Express (JNT)</option>
+              <option value="POSLAJU">Pos Laju</option>
+              <option value="NINJAVAN">Ninja Van</option>
+              <option value="FLASH">Flash Express</option>
+              <option value="OTHER">General / Other</option>
+            </select>
+            <select id="filterStatus" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700">
+              <option value="ALL">All Statuses</option>
+              <option value="REPEAT">Repeated Only</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto max-h-[480px] overflow-y-auto">
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-slate-50 text-[11px] font-bold uppercase text-slate-500 sticky top-0 z-10 border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3 w-10">#</th>
+                <th class="py-2.5 px-3">Tracking No. / Code</th>
+                <th class="py-2.5 px-3">Courier</th>
+                <th class="py-2.5 px-3">Time</th>
+                <th class="py-2.5 px-3 text-center">Repeat</th>
+                <th class="py-2.5 px-3 text-right w-12">Delete</th>
+              </tr>
+            </thead>
+            <tbody id="parcelTableBody" class="divide-y divide-slate-100 text-xs">
+            </tbody>
+          </table>
+          <div id="emptyState" class="py-12 px-4 text-center text-slate-400">
+            <i data-lucide="package-open" class="w-10 h-10 mx-auto mb-2 text-slate-300"></i>
+            <p class="text-sm font-semibold text-slate-600">No parcels scanned yet</p>
+            <p class="text-xs text-slate-400 mt-1">Use the camera, OCR photo, USB scanner, or quick test buttons on the left.</p>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  </div>
+
+  <!-- In-Page Confirmation Modal -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 id="modalTitle" class="text-base font-bold text-slate-900">Confirm Action</h3>
+          <p id="modalDesc" class="text-xs text-slate-600 mt-1">Are you sure?</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button id="modalCancel" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">Cancel</button>
+        <button id="modalConfirm" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white">Yes, Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg"></div>
+
+  <script>
+    const STORAGE_KEY = 'parcel_counter_my_en_v1';
+    let state = {
+      parcels: [],
+      totalRepeatsBlocked: 0,
+      audioEnabled: true,
+      voiceEnabled: true,
+      volume: 1.0
+    };
+
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('penghitung_parcel_my_v2') || localStorage.getItem('pengira_parcel_my_v1');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed.parcels)) {
+          state = { ...state, ...parsed };
+        }
+      }
+    } catch (e) {}
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function detectCourier(rawCode) {
+      const code = rawCode.toUpperCase().trim();
+      if (/^SPXMY[A-Z0-9]+/.test(code) || /^MY\d{10,}[A-Z0-9]*$/.test(code)) {
+        return { key: 'SPXMY', label: 'SPXMY', badgeClass: 'bg-orange-100 text-orange-800 border border-orange-200', voiceName: 'S P X' };
+      }
+      if (/^[A-Z]{2}\d{9}MY$/.test(code) || /^PL\d+/.test(code)) {
+        return { key: 'POSLAJU', label: 'Pos Laju', badgeClass: 'bg-amber-100 text-amber-800 border border-amber-200', voiceName: 'Pos Laju' };
+      }
+      if (/^(600|620|630|680|820)\d{7,}/.test(code) || /^(JT|JNT)[A-Z0-9]{6,}/.test(code) || (/^\d{12,15}$/.test(code) && /^[68]/.test(code))) {
+        return { key: 'JNT', label: 'J&T (JNT)', badgeClass: 'bg-red-100 text-red-800 border border-red-200', voiceName: 'J and T' };
+      }
+      if (/^(NVMY|NVSG|NV)[A-Z0-9]+/.test(code)) {
+        return { key: 'NINJAVAN', label: 'Ninja Van', badgeClass: 'bg-rose-100 text-rose-800 border border-rose-200', voiceName: 'Ninja Van' };
+      }
+      if (/^(FMY|FE)[A-Z0-9]+/.test(code)) {
+        return { key: 'FLASH', label: 'Flash Express', badgeClass: 'bg-yellow-100 text-yellow-800 border border-yellow-200', voiceName: 'Flash' };
+      }
+      return { key: 'OTHER', label: 'General / Other', badgeClass: 'bg-slate-100 text-slate-700 border border-slate-200', voiceName: 'Parcel' };
+    }
+
+    let audioCtx = null;
+
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playSuccessSound() {
+      if (!state.audioEnabled) return;
+      ensureAudioContext();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+      const dur = 0.12;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(2600, now);
+
+      const peak = Math.max(0.05, Math.min(0.95, state.volume * 0.78));
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(peak, now + 0.006);
+      gain.gain.setValueAtTime(peak, now + dur - 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.01);
+    }
+
+    function playRepeatSound() {
+      if (!state.audioEnabled) return;
+      ensureAudioContext();
+      if (!audioCtx) return;
+      const dur = 0.42;
+      const bufSize = Math.floor(audioCtx.sampleRate * dur);
+      const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * 0.5;
+      }
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buf;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(1950, audioCtx.currentTime);
+      filter.Q.setValueAtTime(1.8, audioCtx.currentTime);
+
+      const gain = audioCtx.createGain();
+      const now = audioCtx.currentTime;
+      const peak = Math.max(0.02, state.volume * 0.34);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(peak, now + 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      noise.start(now);
+      noise.stop(now + dur);
+    }
+
+    function speakText(text, opts = {}) {
+      if (!state.voiceEnabled || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        const voices = window.speechSynthesis.getVoices();
+        const femaleEnVoice = voices.find(v =>
+          v.lang && v.lang.startsWith('en') &&
+          /female|samantha|victoria|karen|zira|hazel|susan|aria|jenny|ava|allison|serena|moira|tessa|google uk english female|google us english/i.test(v.name)
+        );
+        const enVoice = femaleEnVoice || voices.find(v => v.lang && v.lang.startsWith('en'));
+        if (enVoice) utter.voice = enVoice;
+        utter.lang = enVoice ? enVoice.lang : 'en-US';
+        if (opts.breathy) {
+          utter.pitch = 1.18;
+          utter.rate = 0.92;
+          utter.volume = Math.min(1, Math.max(0.2, state.volume * 1.05));
+        } else {
+          utter.pitch = 1.08;
+          utter.rate = 1.12;
+          utter.volume = Math.min(1, Math.max(0.25, state.volume * 1.2));
+        }
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    let lastCameraCode = '';
+    let lastCameraTime = 0;
+    let lastAnyCameraTime = 0;
+    let pendingFrameCode = '';
+    let pendingFrameTime = 0;
+
+    function validateTrackingCompleteness(code) {
+      if (code.length < 8) {
+        return { valid: false, reason: `Code too short (${code})` };
+      }
+      // Incomplete SPXMY check
+      if (/^SPXMY/.test(code) && code.length < 15) {
+        return { valid: false, reason: `Incomplete SPXMY code (${code})` };
+      }
+      if (/^MY\d+$/.test(code) && code.length < 13) {
+        return { valid: false, reason: `Incomplete MY code (${code})` };
+      }
+      // Incomplete Pos Laju check (starts like EC8857949 without MY or <13 chars)
+      if (/^[A-Z]{2}\d{5,9}$/.test(code)) {
+        return { valid: false, reason: `Incomplete Pos Laju code (${code})` };
+      }
+      // Incomplete J&T check
+      if (/^(600|620|630|680|820)\d*$/.test(code) && code.length < 12) {
+        return { valid: false, reason: `Incomplete J&T code (${code})` };
+      }
+      if (/^(JT|JNT)[A-Z0-9]*$/.test(code) && code.length < 10) {
+        return { valid: false, reason: `Incomplete J&T code (${code})` };
+      }
+      return { valid: true };
+    }
+
+    function processCode(rawInput, source = 'manual') {
+      const code = String(rawInput || '').trim().toUpperCase();
+      if (!code) return;
+
+      if (source === 'camera') {
+        const now = Date.now();
+
+        // 1. Strict length / completeness guard
+        if (document.getElementById('chkMinLength')?.checked) {
+          const check = validateTrackingCompleteness(code);
+          if (!check.valid) {
+            showToast(`Ignored: ${check.reason} — hold steady`);
+            return;
+          }
+        }
+
+        // 2. Cooldown for identical code already processed
+        const cooldownMs = parseInt(document.getElementById('selectCooldown').value, 10) || 0;
+        if (cooldownMs > 0 && code === lastCameraCode && (now - lastCameraTime) < cooldownMs) {
+          return;
+        }
+
+        // 3. 2-Frame consensus verify to prevent single-frame partial/misread errors
+        if (document.getElementById('chkTwoFrame')?.checked) {
+          if (code !== pendingFrameCode || (now - pendingFrameTime) > 1200) {
+            pendingFrameCode = code;
+            pendingFrameTime = now;
+            return;
+          }
+          pendingFrameCode = '';
+          pendingFrameTime = 0;
+        }
+
+        // 4. Prevent double-reading two different barcodes/QRs on the same label within 800ms
+        if (code !== lastCameraCode && (now - lastAnyCameraTime) < 800) {
+          return;
+        }
+        lastCameraCode = code;
+        lastCameraTime = now;
+        lastAnyCameraTime = now;
+      }
+
+      const nowISO = new Date().toISOString();
+      const existingIndex = state.parcels.findIndex(p => p.code === code);
+      const courier = detectCourier(code);
+
+      if (existingIndex === -1) {
+        const record = {
+          code,
+          courier: courier.key,
+          courierLabel: courier.label,
+          firstScanISO: nowISO,
+          lastScanISO: nowISO,
+          repeatCount: 0
+        };
+        state.parcels.unshift(record);
+        saveState();
+        renderAll();
+
+        playSuccessSound();
+        setTimeout(() => speakText(`${courier.voiceName}, ${state.parcels.length}`), 90);
+        showStatusBanner('new', record, courier);
+      } else {
+        const existing = state.parcels[existingIndex];
+        existing.repeatCount += 1;
+        existing.lastScanISO = nowISO;
+        state.totalRepeatsBlocked += 1;
+
+        state.parcels.splice(existingIndex, 1);
+        state.parcels.unshift(existing);
+        saveState();
+        renderAll();
+
+        playRepeatSound();
+        speakText('Repeat', { breathy: true });
+        showStatusBanner('repeat', existing, courier);
+      }
+    }
+
+    function triggerLED(type) {
+      const green = document.getElementById('ledGreen');
+      const red = document.getElementById('ledRed');
+      if (!green || !red) return;
+      green.classList.remove('led-green-on');
+      red.classList.remove('led-red-on');
+      void green.offsetWidth;
+      if (type === 'new') {
+        green.classList.add('led-green-on');
+      } else if (type === 'repeat') {
+        red.classList.add('led-red-on');
+      }
+    }
+
+    function showStatusBanner(type, record, courier) {
+      triggerLED(type);
+      const banner = document.getElementById('statusBanner');
+      const iconWrap = document.getElementById('statusIconWrap');
+      const badge = document.getElementById('statusBadge');
+      const courierEl = document.getElementById('statusCourier');
+      const title = document.getElementById('statusTitle');
+      const sub = document.getElementById('statusSub');
+
+      banner.classList.remove('anim-success', 'anim-repeat', 'border-slate-200', 'border-emerald-400', 'border-rose-500', 'bg-white', 'bg-emerald-50', 'bg-rose-50');
+      void banner.offsetWidth;
+
+      courierEl.className = `text-xs font-bold px-2 py-0.5 rounded-full ${courier.badgeClass}`;
+      courierEl.textContent = courier.label;
+      courierEl.classList.remove('hidden');
+
+      if (type === 'new') {
+        banner.classList.add('border-emerald-400', 'bg-emerald-50', 'anim-success');
+        iconWrap.className = 'w-12 h-12 rounded-xl bg-emerald-500 text-white flex items-center justify-center shrink-0';
+        iconWrap.innerHTML = '<i data-lucide="check-circle-2" class="w-7 h-7"></i>';
+        badge.className = 'text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900';
+        badge.textContent = `NEW PARCEL #${state.parcels.length}`;
+        title.textContent = record.code;
+        sub.textContent = `Counted as a new parcel (${courier.label}) at ${formatTime(record.firstScanISO)}.`;
+      } else {
+        banner.classList.add('border-rose-500', 'bg-rose-50', 'anim-repeat');
+        iconWrap.className = 'w-12 h-12 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0';
+        iconWrap.innerHTML = '<i data-lucide="alert-octagon" class="w-7 h-7"></i>';
+        badge.className = 'text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-200 text-rose-900';
+        badge.textContent = `REPEAT (${record.repeatCount}x) — NOT COUNTED`;
+        title.textContent = `REPEAT ALERT: ${record.code}`;
+        sub.textContent = `Already scanned at ${formatTime(record.firstScanISO)}. Unique total remains ${state.parcels.length}.`;
+      }
+      lucide.createIcons();
+    }
+
+
+
+    function formatTime(iso) {
+      try {
+        return new Date(iso).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      } catch {
+        return iso;
+      }
+    }
+
+    function renderAll() {
+      document.getElementById('statTotal').textContent = state.parcels.length;
+      document.getElementById('statRepeat').textContent = state.totalRepeatsBlocked;
+
+      let spx = 0, jnt = 0, pos = 0, other = 0;
+      for (const p of state.parcels) {
+        if (p.courier === 'SPXMY') spx++;
+        else if (p.courier === 'JNT') jnt++;
+        else if (p.courier === 'POSLAJU') pos++;
+        else other++;
+      }
+      document.getElementById('statSPX').textContent = spx;
+      document.getElementById('statJNT').textContent = jnt;
+      document.getElementById('statPosLaju').textContent = pos;
+      document.getElementById('statOther').textContent = other;
+
+      const audioBtn = document.getElementById('btnToggleAudio');
+      const voiceBtn = document.getElementById('btnToggleVoice');
+      document.getElementById('labelAudio').textContent = state.audioEnabled ? 'Beep: ON' : 'Beep: OFF';
+      document.getElementById('labelVoice').textContent = state.voiceEnabled ? 'Voice: ON' : 'Voice: OFF';
+      audioBtn.querySelector('i')?.setAttribute('data-lucide', state.audioEnabled ? 'volume-2' : 'volume-x');
+      voiceBtn.querySelector('i')?.setAttribute('data-lucide', state.voiceEnabled ? 'mic' : 'mic-off');
+
+      const searchQ = document.getElementById('inputSearch').value.trim().toUpperCase();
+      const courierF = document.getElementById('filterCourier').value;
+      const statusF = document.getElementById('filterStatus').value;
+
+      const filtered = state.parcels.filter(p => {
+        if (searchQ && !p.code.includes(searchQ)) return false;
+        if (courierF !== 'ALL' && p.courier !== courierF) return false;
+        if (statusF === 'REPEAT' && p.repeatCount === 0) return false;
+        return true;
+      });
+
+      const tbody = document.getElementById('parcelTableBody');
+      const emptyState = document.getElementById('emptyState');
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        emptyState.classList.remove('hidden');
+      } else {
+        emptyState.classList.add('hidden');
+        tbody.innerHTML = filtered.map((p, idx) => {
+          const cInfo = detectCourier(p.code);
+          const repeatBadge = p.repeatCount > 0
+            ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">${p.repeatCount}x Repeat</span>`
+            : `<span class="text-slate-400">—</span>`;
+          return `
+            <tr class="${p.repeatCount > 0 ? 'bg-rose-50/40' : 'hover:bg-slate-50'}">
+              <td class="py-2.5 px-3 font-semibold text-slate-400 tabular-nums">${filtered.length - idx}</td>
+              <td class="py-2.5 px-3 mono font-bold text-slate-900">${escapeHtml(p.code)}</td>
+              <td class="py-2.5 px-3">
+                <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold ${cInfo.badgeClass}">${cInfo.label}</span>
+              </td>
+              <td class="py-2.5 px-3 text-slate-500 tabular-nums">${formatTime(p.firstScanISO)}</td>
+              <td class="py-2.5 px-3 text-center">${repeatBadge}</td>
+              <td class="py-2.5 px-3 text-right">
+                <button type="button" data-delete="${escapeHtml(p.code)}" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Delete this parcel">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+      lucide.createIcons();
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+    }
+
+    let html5QrCode = null;
+    let isScanning = false;
+
+    function getAllSupportedFormats() {
+      if (typeof Html5QrcodeSupportedFormats === 'undefined') return undefined;
+      const F = Html5QrcodeSupportedFormats;
+      return [
+        F.QR_CODE, F.AZTEC, F.CODABAR, F.CODE_39, F.CODE_93, F.CODE_128,
+        F.DATA_MATRIX, F.MAXICODE, F.ITF, F.EAN_13, F.EAN_8, F.PDF_417,
+        F.RSS_14, F.RSS_EXPANDED, F.UPC_A, F.UPC_E, F.UPC_EAN_EXTENSION
+      ].filter(v => v !== undefined);
+    }
+
+    async function startCamera() {
+      ensureAudioContext();
+      const errEl = document.getElementById('camErrorMsg');
+      errEl.classList.add('hidden');
+
+      if (typeof Html5Qrcode === 'undefined') {
+        errEl.textContent = 'Camera scanner library failed to load. Please use a USB Scanner or Manual Input.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      try {
+        if (html5QrCode && isScanning) {
+          await stopCamera();
+        }
+        if (!html5QrCode) {
+          const formats = getAllSupportedFormats();
+          html5QrCode = new Html5Qrcode('qr-reader', {
+            formatsToSupport: formats,
+            experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+            verbose: false
+          });
+        }
+
+        let cameraTarget = { facingMode: 'environment' };
+        try {
+          const devices = await Html5Qrcode.getCameras();
+          if (devices && devices.length > 0) {
+            const backCam = devices.find(d => /back|rear|environment/i.test(d.label));
+            cameraTarget = backCam ? backCam.id : devices[devices.length - 1].id;
+          }
+        } catch (camErr) {}
+
+        const resMode = document.getElementById('selectResolution')?.value || '720p';
+        const resMap = {
+          '480p': { width: { ideal: 640 }, height: { ideal: 480 } },
+          '720p': { width: { ideal: 1280 }, height: { ideal: 720 } },
+          '1080p': { width: { ideal: 1920 }, height: { ideal: 1080 } }
+        };
+
+        const baseConfig = {
+          fps: 12,
+          qrbox: (viewfinderWidth, viewfinderHeight) => ({
+            width: Math.max(180, Math.min(viewfinderWidth - 16, Math.floor(viewfinderWidth * 0.9))),
+            height: Math.max(110, Math.min(viewfinderHeight - 16, Math.floor(viewfinderHeight * 0.6)))
+          }),
+          disableFlip: false
+        };
+
+        const configWithRes = { ...baseConfig };
+        if (resMap[resMode]) {
+          configWithRes.videoConstraints = typeof cameraTarget === 'string'
+            ? { deviceId: { exact: cameraTarget }, ...resMap[resMode] }
+            : { facingMode: 'environment', ...resMap[resMode] };
+        }
+
+        try {
+          await html5QrCode.start(
+            cameraTarget,
+            configWithRes,
+            (decodedText) => {
+              processCode(decodedText, 'camera');
+            },
+            () => {}
+          );
+        } catch (resErr) {
+          // Automatic fallback to default resolution if selected resolution is unsupported
+          await html5QrCode.start(
+            { facingMode: 'environment' },
+            baseConfig,
+            (decodedText) => {
+              processCode(decodedText, 'camera');
+            },
+            () => {}
+          );
+        }
+
+        isScanning = true;
+        document.getElementById('camPlaceholder').classList.add('hidden');
+        document.getElementById('btnStartCam').disabled = true;
+        document.getElementById('btnSnapOCR').disabled = false;
+        document.getElementById('btnStopCam').disabled = false;
+        const pill = document.getElementById('camStatePill');
+        pill.textContent = 'Camera Active';
+        pill.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+      } catch (err) {
+        errEl.textContent = 'Unable to access camera (please allow camera permission or use OCR Photo / USB Scanner / Manual Input).';
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    async function stopCamera() {
+      if (html5QrCode && isScanning) {
+        try {
+          await html5QrCode.stop();
+        } catch (e) {}
+      }
+      isScanning = false;
+      document.getElementById('camPlaceholder').classList.remove('hidden');
+      document.getElementById('btnStartCam').disabled = false;
+      document.getElementById('btnSnapOCR').disabled = true;
+      document.getElementById('btnStopCam').disabled = true;
+      const pill = document.getElementById('camStatePill');
+      pill.textContent = 'Camera Off';
+      pill.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600';
+    }
+
+    let ocrWorker = null;
+
+    function extractTrackingCandidates(rawText) {
+      const cleaned = rawText.toUpperCase().replace(/[^A-Z0-9\s\-]/g, ' ');
+      const tokens = cleaned.split(/\s+/).map(t => t.replace(/^-+|-+$/g, '')).filter(Boolean);
+      const candidates = [];
+      const seen = new Set();
+
+      const addCandidate = (code, priority) => {
+        if (!seen.has(code)) {
+          seen.add(code);
+          candidates.push({ code, priority });
+        }
+      };
+
+      for (const tok of tokens) {
+        if (/^SPXMY[A-Z0-9]{6,}$/.test(tok) || /^MY\d{10,}[A-Z0-9]*$/.test(tok)) {
+          addCandidate(tok, 1);
+        } else if (/^[A-Z]{2}\d{9}MY$/.test(tok) || /^PL\d{8,}$/.test(tok)) {
+          addCandidate(tok, 1);
+        } else if (/^(600|620|630|680|820)\d{7,}$/.test(tok) || /^(JT|JNT)[A-Z0-9]{6,}$/.test(tok) || /^\d{12,15}$/.test(tok)) {
+          addCandidate(tok, 1);
+        } else if (/^(NVMY|NVSG|NV|FMY|FE)[A-Z0-9]{5,}$/.test(tok)) {
+          addCandidate(tok, 1);
+        } else if (/^[A-Z0-9]{8,24}$/.test(tok) && /\d{4,}/.test(tok)) {
+          addCandidate(tok, 2);
+        }
+      }
+
+      candidates.sort((a, b) => a.priority - b.priority);
+      return candidates.slice(0, 6).map(c => c.code);
+    }
+
+    async function runOCR(imageSource) {
+      const panel = document.getElementById('ocrPanel');
+      const statusText = document.getElementById('ocrStatusText');
+      const candidatesEl = document.getElementById('ocrCandidates');
+      const previewEl = document.getElementById('ocrRawPreview');
+
+      panel.classList.remove('hidden');
+      statusText.textContent = 'Loading & reading label text (OCR)...';
+      candidatesEl.innerHTML = '';
+      previewEl.textContent = '';
+
+      if (typeof Tesseract === 'undefined') {
+        statusText.textContent = 'OCR library failed to load. Please check your internet connection.';
+        return;
+      }
+
+      try {
+        if (!ocrWorker) {
+          ocrWorker = await Tesseract.createWorker('eng');
+        }
+        const ret = await ocrWorker.recognize(imageSource);
+        const text = (ret && ret.data && ret.data.text) ? ret.data.text.trim() : '';
+        const candidates = extractTrackingCandidates(text);
+
+        if (candidates.length === 0) {
+          statusText.textContent = 'OCR finished — no matching tracking number found.';
+          previewEl.textContent = text ? `Detected text: ${text.slice(0, 120)}` : 'No clear text detected in image.';
+        } else {
+          statusText.textContent = `OCR found ${candidates.length} candidate(s) (click to count):`;
+          candidatesEl.innerHTML = candidates.map(code => {
+            const c = detectCourier(code);
+            return `<button type="button" data-ocr-code="${escapeHtml(code)}" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white hover:bg-emerald-50 text-slate-900 border border-sky-300 shadow-xs transition mono">
+              <span>${escapeHtml(code)}</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded ${c.badgeClass}">${c.label}</span>
+            </button>`;
+          }).join('');
+          previewEl.textContent = `Text snippet: ${text.replace(/\s+/g, ' ').slice(0, 110)}`;
+        }
+      } catch (err) {
+        statusText.textContent = 'Failed to process OCR on that image.';
+      }
+    }
+
+    let pendingModalAction = null;
+
+    function openModal(title, desc, onConfirm) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalDesc').textContent = desc;
+      pendingModalAction = onConfirm;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      pendingModalAction = null;
+      document.getElementById('confirmModal').classList.add('hidden');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.add('hidden'), 2500);
+    }
+
+    document.getElementById('btnStartCam').addEventListener('click', startCamera);
+    document.getElementById('btnStopCam').addEventListener('click', stopCamera);
+
+    document.getElementById('btnSnapOCR').addEventListener('click', () => {
+      ensureAudioContext();
+      const video = document.querySelector('#qr-reader video');
+      if (!video || !video.videoWidth) {
+        showToast('Camera video is not ready for OCR');
+        return;
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      runOCR(canvas);
+    });
+
+    document.getElementById('inputImageScan').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      ensureAudioContext();
+      const errEl = document.getElementById('camErrorMsg');
+      errEl.classList.add('hidden');
+      try {
+        if (!html5QrCode) {
+          html5QrCode = new Html5Qrcode('qr-reader', { formatsToSupport: getAllSupportedFormats(), verbose: false });
+        }
+        const result = await html5QrCode.scanFile(file, false);
+        processCode(result, 'manual');
+      } catch (err) {
+        showToast('Barcode/QR not detected, trying OCR text...');
+        runOCR(file);
+      }
+      e.target.value = '';
+    });
+
+    document.getElementById('inputImageOCR').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      ensureAudioContext();
+      runOCR(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('ocrCandidates').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-ocr-code]');
+      if (!btn) return;
+      ensureAudioContext();
+      processCode(btn.getAttribute('data-ocr-code'), 'manual');
+    });
+
+    document.getElementById('btnCloseOCR').addEventListener('click', () => {
+      document.getElementById('ocrPanel').classList.add('hidden');
+    });
+
+    document.getElementById('manualForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      ensureAudioContext();
+      const input = document.getElementById('inputTracking');
+      processCode(input.value, 'manual');
+      input.value = '';
+      if (document.getElementById('chkAutoFocus').checked) {
+        input.focus();
+      }
+    });
+
+    document.querySelectorAll('.btn-sample').forEach(btn => {
+      btn.addEventListener('click', () => {
+        ensureAudioContext();
+        processCode(btn.getAttribute('data-sample'), 'manual');
+      });
+    });
+
+    document.getElementById('btnTestOk').addEventListener('click', () => {
+      ensureAudioContext();
+      triggerLED('new');
+      playSuccessSound();
+      speakText('New parcel, one');
+    });
+
+    document.getElementById('btnTestRepeat').addEventListener('click', () => {
+      ensureAudioContext();
+      triggerLED('repeat');
+      playRepeatSound();
+      speakText('Repeat', { breathy: true });
+    });
+
+    document.getElementById('btnToggleAudio').addEventListener('click', () => {
+      state.audioEnabled = !state.audioEnabled;
+      saveState();
+      renderAll();
+      if (state.audioEnabled) playSuccessSound();
+    });
+
+    document.getElementById('btnToggleVoice').addEventListener('click', () => {
+      state.voiceEnabled = !state.voiceEnabled;
+      saveState();
+      renderAll();
+      if (state.voiceEnabled) speakText('Voice enabled');
+    });
+
+    document.getElementById('inputVolume').addEventListener('input', (e) => {
+      const v = parseInt(e.target.value, 10);
+      state.volume = v / 100;
+      document.getElementById('labelVolume').textContent = `${v}%`;
+      saveState();
+    });
+
+    document.getElementById('inputSearch').addEventListener('input', renderAll);
+    document.getElementById('filterCourier').addEventListener('change', renderAll);
+    document.getElementById('filterStatus').addEventListener('change', renderAll);
+
+    document.getElementById('parcelTableBody').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-delete]');
+      if (!btn) return;
+      const code = btn.getAttribute('data-delete');
+      openModal('Delete Parcel?', `Remove ${code} from this session's list?`, () => {
+        state.parcels = state.parcels.filter(p => p.code !== code);
+        saveState();
+        renderAll();
+        showToast(`${code} deleted`);
+      });
+    });
+
+    document.getElementById('btnResetSession').addEventListener('click', () => {
+      openModal('Reset Counting Session?', 'All parcel records and repeat counts will be cleared.', () => {
+        state.parcels = [];
+        state.totalRepeatsBlocked = 0;
+        saveState();
+        renderAll();
+        showToast('Session reset');
+      });
+    });
+
+    document.getElementById('btnDeleteAll').addEventListener('click', () => {
+      if (state.parcels.length === 0) {
+        showToast('No scanned parcels to delete');
+        return;
+      }
+      openModal('Delete All Scanned Parcels?', `Remove all ${state.parcels.length} scanned parcel(s) from the list?`, () => {
+        state.parcels = [];
+        state.totalRepeatsBlocked = 0;
+        saveState();
+        renderAll();
+        showToast('All scanned parcels deleted');
+      });
+    });
+
+    document.getElementById('modalCancel').addEventListener('click', closeModal);
+    document.getElementById('modalConfirm').addEventListener('click', () => {
+      if (pendingModalAction) pendingModalAction();
+      closeModal();
+    });
+
+    function getCourierBreakdown() {
+      const counts = { SPXMY: 0, JNT: 0, POSLAJU: 0, NINJAVAN: 0, FLASH: 0, OTHER: 0 };
+      for (const p of state.parcels) {
+        counts[p.courier] = (counts[p.courier] || 0) + 1;
+      }
+      return counts;
+    }
+
+    document.getElementById('btnExportExcel').addEventListener('click', () => {
+      if (state.parcels.length === 0) {
+        showToast('No parcels to export');
+        return;
+      }
+      if (typeof XLSX === 'undefined') {
+        showToast('Excel library not loaded — check internet connection');
+        return;
+      }
+      const c = getCourierBreakdown();
+      const dateStr = new Date().toISOString().slice(0, 10);
+
+      const summaryRows = [
+        ['Parcel Scan Report', ''],
+        ['Generated At', new Date().toLocaleString('en-US')],
+        ['Total Unique Parcels', state.parcels.length],
+        ['Repeats Blocked', state.totalRepeatsBlocked],
+        ['', ''],
+        ['Courier Breakdown', 'Count'],
+        ['Shopee Xpress (SPXMY)', c.SPXMY],
+        ['J&T Express (JNT)', c.JNT],
+        ['Pos Laju', c.POSLAJU],
+        ['Ninja Van', c.NINJAVAN],
+        ['Flash Express', c.FLASH],
+        ['General / Other', c.OTHER]
+      ];
+
+      const detailRows = [
+        ['No', 'Tracking No', 'Courier', 'First Scan Time', 'Repeat Count'],
+        ...state.parcels.map((p, i) => [
+          state.parcels.length - i,
+          p.code,
+          p.courierLabel || p.courier,
+          formatTime(p.firstScanISO),
+          p.repeatCount
+        ])
+      ];
+
+      const wb = XLSX.utils.book_new();
+      const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
+      const wsDetails = XLSX.utils.aoa_to_sheet(detailRows);
+      wsSummary['!cols'] = [{ wch: 24 }, { wch: 24 }];
+      wsDetails['!cols'] = [{ wch: 6 }, { wch: 24 }, { wch: 16 }, { wch: 16 }, { wch: 14 }];
+      XLSX.utils.book_append_sheet(wb, wsSummary, 'Summary');
+      XLSX.utils.book_append_sheet(wb, wsDetails, 'Scanned Parcels');
+      XLSX.writeFile(wb, `parcel_report_${dateStr}.xlsx`);
+      showToast('Excel (.xlsx) report downloaded');
+    });
+
+    document.getElementById('btnExportPDF').addEventListener('click', () => {
+      if (state.parcels.length === 0) {
+        showToast('No parcels to export');
+        return;
+      }
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast('PDF library not loaded — check internet connection');
+        return;
+      }
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const c = getCourierBreakdown();
+      const dateStr = new Date().toISOString().slice(0, 10);
+
+      doc.setFontSize(16);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Parcel Scan Report', 14, 18);
+
+      doc.setFontSize(9);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(100);
+      doc.text(`Generated: ${new Date().toLocaleString('en-US')}`, 14, 24);
+
+      doc.setTextColor(15);
+      doc.setFontSize(10);
+      doc.setFont('helvetica', 'bold');
+      doc.text(
+        `Total Unique: ${state.parcels.length}   |   Repeats Blocked: ${state.totalRepeatsBlocked}`,
+        14,
+        32
+      );
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.text(
+        `SPXMY: ${c.SPXMY}   |   J&T: ${c.JNT}   |   Pos Laju: ${c.POSLAJU}   |   Other: ${c.NINJAVAN + c.FLASH + c.OTHER}`,
+        14,
+        38
+      );
+
+      const rows = state.parcels.map((p, i) => [
+        state.parcels.length - i,
+        p.code,
+        p.courierLabel || p.courier,
+        formatTime(p.firstScanISO),
+        p.repeatCount
+      ]);
+
+      doc.autoTable({
+        startY: 44,
+        head: [['#', 'Tracking No.', 'Courier', 'Scan Time', 'Repeats']],
+        body: rows,
+        styles: { fontSize: 8.5, cellPadding: 2.5 },
+        headStyles: { fillColor: [15, 23, 42], textColor: 255, fontStyle: 'bold' },
+        alternateRowStyles: { fillColor: [248, 250, 252] }
+      });
+
+      doc.save(`parcel_report_${dateStr}.pdf`);
+      showToast('PDF report downloaded');
+    });
+
+    document.getElementById('btnExportCSV').addEventListener('click', () => {
+      if (state.parcels.length === 0) {
+        showToast('No data to export');
+        return;
+      }
+      const header = ['No', 'Tracking_No', 'Courier', 'First_Scan_Time', 'Repeat_Count'];
+      const rows = state.parcels.map((p, i) => [
+        state.parcels.length - i,
+        `"${p.code}"`,
+        `"${p.courierLabel}"`,
+        `"${formatTime(p.firstScanISO)}"`,
+        p.repeatCount
+      ]);
+      const csv = [header.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `parcel_my_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('CSV file downloaded');
+    });
+
+    document.getElementById('btnCopyList').addEventListener('click', async () => {
+      if (state.parcels.length === 0) {
+        showToast('No data to copy');
+        return;
+      }
+      const text = state.parcels.map((p, i) => `${state.parcels.length - i}. ${p.code} [${p.courierLabel}]`).join('\n');
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('List copied to clipboard');
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('List copied to clipboard');
+      }
+    });
+
+
+
+    document.getElementById('inputVolume').value = Math.round(state.volume * 100);
+    document.getElementById('labelVolume').textContent = `${Math.round(state.volume * 100)}%`;
+    renderAll();
+
+
+  </script>
+</body>
+</html>
