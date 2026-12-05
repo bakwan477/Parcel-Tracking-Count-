@@ -1,6 +1,6 @@
  <div align="center">
 
-<img src="assets/parcel-counter-hero.png" alt="Parcel Counter MY — Warehouse Illustration" width="100%">
+<img src="https://raw.githubusercontent.com/bakwan477/Parcel-Tracking-Count-/refs/heads/main/Pemindai%20Paket%20Pintar%20Malaysia.png" alt="Parcel Counter MY — Warehouse Illustration" width="100%">
 
 # 📦 Parcel Counter MY 🇲🇾
 
