@@ -58,21 +58,23 @@ The application focuses on making parcel-counting workflows more efficient, orga
 
 ---
 
-## 🧰 Technology Stack
+## 🛠️ Tech Stack
 
-| Technology | Purpose |
-|---|---|
-| HTML5 | Application structure |
-| Tailwind CSS | Responsive user interface |
-| Lucide | Interface icons |
-| html5-qrcode | Barcode and QR scanning |
-| SheetJS (xlsx) | Excel report generation |
-| jsPDF | PDF report generation |
-| jsPDF-AutoTable | PDF table formatting |
-| Web Audio API | Sound notifications |
-| Web Speech API | Voice counter |
-| Local Storage | Browser-based data storage |
-| Google Sheets Apps Script | Optional cloud synchronization |
+Each technology name links directly to its official GitHub repository or developer resource.
+
+| Technology | Purpose | Official Source |
+|---|---|---|
+| HTML5 | Core web structure | [WHATWG](https://github.com/whatwg/html) |
+| Tailwind CSS | Utility-first styling framework | [Tailwind Labs](https://github.com/tailwindlabs/tailwindcss) |
+| Lucide | Icon library | [Lucide Icons](https://github.com/lucide-icons/lucide) |
+| html5-qrcode | QR code and barcode scanning | [mebjas](https://github.com/mebjas/html5-qrcode) |
+| SheetJS (xlsx) | Excel export | [SheetJS](https://github.com/SheetJS/sheetjs) |
+| jsPDF | PDF generation | [parallax](https://github.com/parallax/jsPDF) |
+| jsPDF-AutoTable | PDF table generation | [Simon Bengtsson](https://github.com/simonbengtsson/jsPDF-AutoTable) |
+| Web Audio API | Sound notifications | [MDN Documentation](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API) |
+| Web Speech API | Voice counter and speech notifications | [MDN Documentation](https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API) |
+| Local Storage | Browser-based data storage | [MDN Documentation](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage) |
+| Google Sheets Apps Script | Optional cloud synchronization | [Google Developers](https://developers.google.com/apps-script) |
 
 ---
 
