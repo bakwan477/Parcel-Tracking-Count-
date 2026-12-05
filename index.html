@@ -88,17 +88,13 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-1 shrink-0">
-        <button id="btnToggleAudio" type="button" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
-          <i id="iconAudio" data-lucide="volume-2" class="w-3 h-3 text-emerald-400"></i>
-          <span id="labelAudio">Beep: ON</span>
-        </button>
-        <button id="btnToggleVoice" type="button" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
-          <i id="iconVoice" data-lucide="mic" class="w-3 h-3 text-sky-400"></i>
-          <span id="labelVoice">Voice: ON</span>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btnOpenSettings" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 transition" title="Settings">
+          <i data-lucide="settings" class="w-3.5 h-3.5 text-slate-300"></i>
+          <span>Settings</span>
         </button>
         <button id="btnResetSession" type="button" class="inline-flex items-center justify-center p-1.5 rounded-lg text-xs font-semibold bg-rose-600/90 hover:bg-rose-600 text-white transition" title="Reset Session">
-          <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
         </button>
       </div>
     </header>
@@ -143,10 +139,7 @@
           <span id="statusBadge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 truncate">READY TO SCAN</span>
           <span id="statusCourier" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0"></span>
         </div>
-        <div class="flex items-center gap-1 shrink-0">
-          <button id="btnTestOk" type="button" class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200">Beep</button>
-          <button id="btnTestRepeat" type="button" class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200">Repeat</button>
-        </div>
+
       </div>
 
       <div class="flex items-center gap-2.5">
@@ -189,44 +182,17 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-2">
-            <button id="btnStartCam" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition shadow-sm">
+          <div class="grid grid-cols-5 gap-2">
+            <button id="btnStartCam" type="button" class="col-span-2 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition shadow-sm">
               <i data-lucide="video" class="w-4 h-4"></i>
-              <span>Start Camera</span>
+              <span>Start</span>
             </button>
-            <button id="btnStopCam" type="button" disabled class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-bold bg-slate-200 text-slate-500 disabled:opacity-50 enabled:bg-rose-600 enabled:hover:bg-rose-700 enabled:text-white transition">
+            <button id="btnStopCam" type="button" disabled class="col-span-2 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-bold bg-slate-200 text-slate-500 disabled:opacity-50 enabled:bg-rose-600 enabled:hover:bg-rose-700 enabled:text-white transition">
               <i data-lucide="video-off" class="w-4 h-4"></i>
               <span>Stop</span>
             </button>
-          </div>
-
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100 text-xs">
-            <div class="flex flex-wrap items-center gap-2">
-              <label for="selectResolution" class="text-slate-600 font-medium">Res:</label>
-              <select id="selectResolution" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700" title="Camera Resolution">
-                <option value="auto">Auto</option>
-                <option value="720p" selected>HD 720p</option>
-                <option value="1080p">FHD 1080p</option>
-                <option value="480p">SD 480p</option>
-              </select>
-              <label for="selectCooldown" class="text-slate-600 font-medium">Delay:</label>
-              <select id="selectCooldown" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700">
-                <option value="1500">1.5s</option>
-                <option value="2500" selected>2.5s</option>
-                <option value="0">0s</option>
-              </select>
-              <label class="inline-flex items-center gap-1 text-slate-600 font-medium cursor-pointer" title="Ignore partial/short sorting codes">
-                <input id="chkMinLength" type="checkbox" checked class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
-                <span>Strict Length</span>
-              </label>
-              <label class="inline-flex items-center gap-1 text-slate-600 font-medium cursor-pointer" title="Require 2 matching frames before counting to prevent partial reads">
-                <input id="chkTwoFrame" type="checkbox" checked class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
-                <span>2x Verify</span>
-              </label>
-            </div>
-            <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer transition" title="Scan barcode/QR from an image file">
-              <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
-              <span>Scan Image</span>
+            <label class="col-span-1 inline-flex items-center justify-center gap-1 px-2 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer transition" title="Scan barcode/QR from an image file">
+              <i data-lucide="image-plus" class="w-4 h-4"></i>
               <input id="inputImageScan" type="file" accept="image/*" class="hidden" />
             </label>
           </div>
@@ -235,16 +201,10 @@
         </div>
 
         <!-- USB / Manual Input Card -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <i data-lucide="keyboard" class="w-5 h-5 text-slate-700"></i>
-              <h2 class="text-sm font-bold text-slate-900">USB Scanner / Manual Input</h2>
-            </div>
-            <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
-              <input id="chkAutoFocus" type="checkbox" checked class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
-              <span>Auto-focus</span>
-            </label>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 space-y-2">
+          <div class="flex items-center gap-1.5">
+            <i data-lucide="keyboard" class="w-4 h-4 text-slate-700"></i>
+            <h2 class="text-xs font-bold text-slate-900">USB Scanner / Manual Input</h2>
           </div>
 
           <form id="manualForm" class="flex gap-2">
@@ -252,35 +212,13 @@
               id="inputTracking"
               type="text"
               autocomplete="off"
-              placeholder="Scan with USB scanner or type tracking no..."
-              class="flex-1 mono text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 uppercase"
+              placeholder="Scan or type tracking no..."
+              class="flex-1 mono text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 uppercase"
             />
-            <button type="submit" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition shrink-0">
+            <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition shrink-0">
               Count
             </button>
           </form>
-
-          <div class="pt-1">
-            <p class="text-[11px] font-semibold text-slate-500 mb-1.5">Quick test (click twice on the same code to test Repeat alert):</p>
-            <div class="flex flex-wrap gap-1.5">
-              <button type="button" data-sample="SPXMY06626629639C" class="btn-sample px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-orange-50 text-orange-700 hover:bg-orange-100 border border-orange-200 transition mono">SPXMY06626629639C</button>
-              <button type="button" data-sample="MY268365641789Y" class="btn-sample px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-orange-50 text-orange-700 hover:bg-orange-100 border border-orange-200 transition mono">MY268365641789Y</button>
-              <button type="button" data-sample="680063427358515" class="btn-sample px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-red-50 text-red-700 hover:bg-red-100 border border-red-200 transition mono">680063427358515 (JNT)</button>
-              <button type="button" data-sample="EC885794977MY" class="btn-sample px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 transition mono">EC885794977MY</button>
-              <button type="button" data-sample="EC884352567MY" class="btn-sample px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 transition mono">EC884352567MY</button>
-              <button type="button" data-sample="NVMY882716492" class="btn-sample px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 transition mono">NVMY882716492</button>
-            </div>
-          </div>
-
-          <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-            <span class="text-xs font-medium text-slate-600 shrink-0">Volume:</span>
-            <input id="inputVolume" type="range" min="0" max="100" value="100" class="flex-1 accent-emerald-600 h-1.5 bg-slate-200 rounded-lg cursor-pointer" />
-            <span id="labelVolume" class="text-xs font-bold text-slate-700 w-9 text-right tabular-nums shrink-0">100%</span>
-            <button id="btnToggleSecondSfx" type="button" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 transition shrink-0" title="Toggle 2nd SFX after beep">
-              <i data-lucide="bell-ring" class="w-3 h-3"></i>
-              <span id="labelSecondSfx">SFX 2: ON</span>
-            </button>
-          </div>
         </div>
 
       </section>
@@ -297,11 +235,10 @@
                   <i data-lucide="shield-check" class="w-3 h-3"></i>
                   <span id="guard24hLabel">48h Guard: 0</span>
                 </span>
-                <button id="btnToggleCloud" type="button" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200 transition">
+                <button id="btnToggleCloud" type="button" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200 transition" title="Configure Cloud Sync in Settings">
                   <i data-lucide="cloud" class="w-3 h-3"></i>
                   <span id="cloudStatusLabel">Cloud: Off</span>
                 </button>
-                <button id="btnClear24h" type="button" class="text-[10px] font-semibold text-slate-400 hover:text-rose-600 underline">Clear 48h</button>
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
@@ -328,14 +265,7 @@
             </div>
           </div>
 
-          <!-- Collapsible Online 48h Sync (Google Sheets) -->
-          <div id="cloudSyncPanel" class="hidden rounded-xl bg-sky-50/80 border border-sky-200 p-2.5 space-y-2">
-            <p class="text-[11px] font-semibold text-sky-900">Online 48h Anti-Repeat Sync (Google Sheets Apps Script)</p>
-            <div class="flex gap-1.5">
-              <input id="inputCloudUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
-              <button id="btnSaveCloud" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shrink-0">Save</button>
-            </div>
-          </div>
+
 
           <div class="flex flex-col sm:flex-row gap-2">
             <div class="relative flex-1">
@@ -384,10 +314,136 @@
     </div>
   </main>
 
-  <footer class="px-3 py-3 text-center text-[11px] text-slate-500 border-t border-slate-200 bg-white/70">
-    Designed by <span class="font-bold text-slate-800">RIZKI</span> · Universal Parcel Counter MY
+  <footer class="px-3 py-3 text-center text-[11px] text-slate-500 border-t border-slate-200 bg-white/70 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+    <span>Designed by <span class="font-bold text-slate-800">RIZKI</span> · Universal Parcel Counter MY</span>
+    <span>·</span>
+    <a href="https://github.com/bakwan477/Parcel-Tracking-Count-/issues/new" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-slate-900 underline">
+      <i data-lucide="bug" class="w-3 h-3"></i>
+      <span>Report Issue</span>
+    </a>
   </footer>
 
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-2xl sm:rounded-2xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <i data-lucide="settings" class="w-4 h-4 text-emerald-400"></i>
+          <h3 class="text-sm font-bold">Scanner Settings</h3>
+        </div>
+        <button id="btnCloseSettings" type="button" class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="overflow-y-auto p-4 space-y-4 text-xs">
+        <!-- Audio & SFX -->
+        <div class="space-y-2.5">
+          <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Audio &amp; SFX</h4>
+          <div class="grid grid-cols-3 gap-2">
+            <button id="btnToggleAudio" type="button" class="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-[11px] font-bold bg-slate-900 text-white border border-slate-800 transition">
+              <i id="iconAudio" data-lucide="volume-2" class="w-3.5 h-3.5 text-emerald-400"></i>
+              <span id="labelAudio">Beep: ON</span>
+            </button>
+            <button id="btnToggleSecondSfx" type="button" class="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 transition">
+              <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i>
+              <span id="labelSecondSfx">SFX 2: ON</span>
+            </button>
+            <button id="btnToggleVoice" type="button" class="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-[11px] font-bold bg-slate-900 text-white border border-slate-800 transition">
+              <i id="iconVoice" data-lucide="mic" class="w-3.5 h-3.5 text-sky-400"></i>
+              <span id="labelVoice">Voice: ON</span>
+            </button>
+          </div>
+          <div class="flex items-center gap-2.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+            <span class="font-semibold text-slate-600 shrink-0">Volume:</span>
+            <input id="inputVolume" type="range" min="0" max="100" value="100" class="flex-1 accent-emerald-600 h-1.5 bg-slate-200 rounded-lg cursor-pointer" />
+            <span id="labelVolume" class="font-bold text-slate-800 w-9 text-right tabular-nums shrink-0">100%</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnTestOk" type="button" class="px-3 py-2 rounded-xl font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition">Test Beep + Voice</button>
+            <button id="btnTestRepeat" type="button" class="px-3 py-2 rounded-xl font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 transition">Test Repeat Alert</button>
+          </div>
+        </div>
+
+        <!-- 48h Anti-Repeat Guard & Cloud Sync -->
+        <div class="pt-3 border-t border-slate-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-500">48h Anti-Repeat Guard &amp; Cloud</h4>
+            <button id="btnClear24h" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 transition">Clear 48h Memory</button>
+          </div>
+          <div id="cloudSyncPanel" class="rounded-xl bg-sky-50/80 border border-sky-200 p-3 space-y-2">
+            <p class="text-[11px] font-semibold text-sky-900">Google Sheets Apps Script URL (48h Online Sync)</p>
+            <div class="flex gap-1.5">
+              <input id="inputCloudUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
+              <button id="btnSaveCloud" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shrink-0">Save</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Camera & Scanner Options -->
+        <div class="pt-3 border-t border-slate-200 space-y-2.5">
+          <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Camera &amp; Verification</h4>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="selectResolution" class="block text-[11px] font-semibold text-slate-600 mb-1">Camera Resolution</label>
+              <select id="selectResolution" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-700">
+                <option value="auto">Auto</option>
+                <option value="720p" selected>HD 720p</option>
+                <option value="1080p">FHD 1080p</option>
+                <option value="480p">SD 480p</option>
+              </select>
+            </div>
+            <div>
+              <label for="selectCooldown" class="block text-[11px] font-semibold text-slate-600 mb-1">Same-Code Delay</label>
+              <select id="selectCooldown" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-700">
+                <option value="1500">1.5s</option>
+                <option value="2500" selected>2.5s</option>
+                <option value="0">0s</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-3 pt-1">
+            <label class="inline-flex items-center gap-1.5 text-slate-700 font-medium cursor-pointer">
+              <input id="chkMinLength" type="checkbox" checked class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              <span>Strict Length</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 text-slate-700 font-medium cursor-pointer">
+              <input id="chkTwoFrame" type="checkbox" checked class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              <span>2x Verify</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 text-slate-700 font-medium cursor-pointer">
+              <input id="chkAutoFocus" type="checkbox" checked class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              <span>USB Auto-focus</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Report Issue / GitHub -->
+        <div class="pt-3 border-t border-slate-200 space-y-2">
+          <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Feedback &amp; Support</h4>
+          <a href="https://github.com/bakwan477/Parcel-Tracking-Count-/issues/new" target="_blank" rel="noopener noreferrer" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition">
+            <i data-lucide="bug" class="w-4 h-4 text-amber-400"></i>
+            <span>Report Any Issue on GitHub</span>
+            <i data-lucide="external-link" class="w-3.5 h-3.5 text-slate-400"></i>
+          </a>
+        </div>
+
+        <!-- Quick Test Sample Barcodes -->
+        <div class="pt-3 border-t border-slate-200 space-y-2">
+          <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Quick Test Samples</h4>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-sample="SPXMY06626629639C" class="btn-sample px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-orange-50 text-orange-700 hover:bg-orange-100 border border-orange-200 transition mono">SPXMY06626629639C</button>
+            <button type="button" data-sample="MY268365641789Y" class="btn-sample px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-orange-50 text-orange-700 hover:bg-orange-100 border border-orange-200 transition mono">MY268365641789Y</button>
+            <button type="button" data-sample="680063427358515" class="btn-sample px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-red-50 text-red-700 hover:bg-red-100 border border-red-200 transition mono">680063427358515 (JNT)</button>
+            <button type="button" data-sample="EC885794977MY" class="btn-sample px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 transition mono">EC885794977MY</button>
+            <button type="button" data-sample="EC884352567MY" class="btn-sample px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 transition mono">EC884352567MY</button>
+            <button type="button" data-sample="NVMY882716492" class="btn-sample px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 transition mono">NVMY882716492</button>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- In-Page Confirmation Modal -->
@@ -1444,8 +1500,24 @@
 
 
 
+    function openSettingsModal() {
+      document.getElementById('settingsModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
+
+    document.getElementById('btnOpenSettings').addEventListener('click', openSettingsModal);
+    document.getElementById('btnCloseSettings').addEventListener('click', closeSettingsModal);
+    document.getElementById('settingsModal').addEventListener('click', (e) => {
+      if (e.target.id === 'settingsModal') closeSettingsModal();
+    });
+
     document.getElementById('btnToggleCloud').addEventListener('click', () => {
-      document.getElementById('cloudSyncPanel').classList.toggle('hidden');
+      openSettingsModal();
+      setTimeout(() => document.getElementById('inputCloudUrl').focus(), 100);
     });
 
     document.getElementById('btnSaveCloud').addEventListener('click', () => {
@@ -1456,7 +1528,6 @@
         showToast('Online 48h sync disabled');
         return;
       }
-      document.getElementById('cloudSyncPanel').classList.add('hidden');
       pull48hFromCloud(false);
     });
 
