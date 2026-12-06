@@ -12,7 +12,7 @@
 [![Mobile First](https://img.shields.io/badge/Design-Mobile--First-0EA5E9.svg)](#)
 [![Malaysia](https://img.shields.io/badge/Made%20for-Malaysia-red.svg)](#)
 
-*A smartphone-based parcel scanning and counting application designed for Malaysian courier workflows.*
+*A smartphone-based parcel scanning and counting application designed for Malaysian warehouse workflows.*
 
 </div>
 
