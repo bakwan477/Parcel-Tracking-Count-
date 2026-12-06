@@ -734,7 +734,7 @@
 
     let history24h = {};
     try {
-      const saved24 = localStorage.getItem(GUARD_24H_KEY) || localStorage.getItem('parcel_anti_repeat_24h_v1');
+      const saved24 = localStorage.getItem(GUARD_24H_KEY);
       if (saved24) history24h = JSON.parse(saved24) || {};
     } catch (e) {}
 
@@ -840,7 +840,7 @@
     }
 
     try {
-      const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('penghitung_parcel_my_v2') || localStorage.getItem('pengira_parcel_my_v1');
+      const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed.parcels)) {
@@ -985,19 +985,29 @@
       setTimeout(playRepeatSfxExtra, 290);
     }
 
+    let cachedEnVoice = null;
+    function refreshVoiceCache() {
+      if (!('speechSynthesis' in window)) return;
+      const voices = window.speechSynthesis.getVoices();
+      if (!voices || !voices.length) return;
+      cachedEnVoice = voices.find(v =>
+        v.lang && v.lang.startsWith('en') &&
+        /female|samantha|victoria|karen|zira|hazel|susan|aria|jenny|ava|allison|serena|moira|tessa|google uk english female|google us english/i.test(v.name)
+      ) || voices.find(v => v.lang && v.lang.startsWith('en')) || null;
+    }
+    if ('speechSynthesis' in window) {
+      refreshVoiceCache();
+      window.speechSynthesis.addEventListener('voiceschanged', refreshVoiceCache);
+    }
+
     function speakText(text) {
       if (!state.voiceEnabled || !('speechSynthesis' in window)) return;
       try {
+        if (!cachedEnVoice) refreshVoiceCache();
         window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(text);
-        const voices = window.speechSynthesis.getVoices();
-        const femaleEnVoice = voices.find(v =>
-          v.lang && v.lang.startsWith('en') &&
-          /female|samantha|victoria|karen|zira|hazel|susan|aria|jenny|ava|allison|serena|moira|tessa|google uk english female|google us english/i.test(v.name)
-        );
-        const enVoice = femaleEnVoice || voices.find(v => v.lang && v.lang.startsWith('en'));
-        if (enVoice) utter.voice = enVoice;
-        utter.lang = enVoice ? enVoice.lang : 'en-US';
+        if (cachedEnVoice) utter.voice = cachedEnVoice;
+        utter.lang = cachedEnVoice ? cachedEnVoice.lang : 'en-US';
         utter.pitch = 1.1;
         utter.rate = 1.12;
         utter.volume = Math.min(1, Math.max(0.25, state.volume * 1.2));
@@ -1180,7 +1190,7 @@
       clearTimeout(banner._animTimer);
       banner.className = 'bg-white border-b-2 border-slate-200 px-3 py-2 space-y-1.5';
       iconWrap.className = 'w-8 h-8 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center shrink-0';
-      iconWrap.innerHTML = '<i data-lucide="scan-barcode" class="w-4 h-4"></i>';
+      iconWrap.innerHTML = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8"/><path d="M12 8v8"/><path d="M17 8v8"/></svg>';
       badge.className = 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 truncate';
       badge.textContent = 'READY TO SCAN';
       courierEl.classList.add('hidden');
@@ -1226,7 +1236,7 @@
       if (type === 'new') {
         banner.classList.add('border-emerald-400', 'bg-emerald-50', 'anim-success');
         iconWrap.className = 'w-8 h-8 rounded-lg bg-emerald-500 text-white flex items-center justify-center shrink-0';
-        iconWrap.innerHTML = '<i data-lucide="check-circle-2" class="w-4 h-4"></i>';
+        iconWrap.innerHTML = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>';
         badge.className = 'text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900';
         badge.textContent = `NEW PARCEL #${state.parcels.length}`;
         title.textContent = record.code;
@@ -1234,7 +1244,7 @@
       } else if (type === 'repeat24h') {
         banner.classList.add('border-rose-500', 'bg-rose-50', 'anim-repeat');
         iconWrap.className = 'w-8 h-8 rounded-lg bg-rose-600 text-white flex items-center justify-center shrink-0';
-        iconWrap.innerHTML = '<i data-lucide="shield-alert" class="w-4 h-4"></i>';
+        iconWrap.innerHTML = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>';
         badge.className = 'text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-200 text-rose-900';
         badge.textContent = '48H GUARD REPEAT — BLOCKED';
         title.textContent = `REPEAT (48H): ${record.code}`;
@@ -1242,13 +1252,12 @@
       } else {
         banner.classList.add('border-rose-500', 'bg-rose-50', 'anim-repeat');
         iconWrap.className = 'w-8 h-8 rounded-lg bg-rose-600 text-white flex items-center justify-center shrink-0';
-        iconWrap.innerHTML = '<i data-lucide="alert-octagon" class="w-4 h-4"></i>';
+        iconWrap.innerHTML = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>';
         badge.className = 'text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-200 text-rose-900';
         badge.textContent = `REPEAT (${record.repeatCount}x) — NOT COUNTED`;
         title.textContent = `REPEAT ALERT: ${record.code}`;
         sub.textContent = `First scan: ${formatDateTime(record.firstScanISO)} · Repeat: ${formatDateTime(record.lastScanISO || new Date().toISOString())}`;
       }
-      lucide.createIcons();
     }
 
 
@@ -1323,8 +1332,8 @@
           ? 'inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 transition shrink-0'
           : 'inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-500 border border-slate-200 transition shrink-0';
       }
-      audioBtn.querySelector('i')?.setAttribute('data-lucide', state.audioEnabled ? 'volume-2' : 'volume-x');
-      voiceBtn.querySelector('i')?.setAttribute('data-lucide', state.voiceEnabled ? 'mic' : 'mic-off');
+      audioBtn.classList.toggle('opacity-60', !state.audioEnabled);
+      voiceBtn.classList.toggle('opacity-60', !state.voiceEnabled);
 
       const searchQ = document.getElementById('inputSearch').value.trim().toUpperCase();
       const courierF = document.getElementById('filterCourier').value;
@@ -1364,7 +1373,7 @@
               <td class="py-2.5 px-3 text-center">${repeatBadge}</td>
               <td class="py-2.5 px-3 text-right">
                 <button type="button" data-delete="${escapeHtml(p.code)}" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Delete this parcel">
-                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
                 </button>
               </td>
             </tr>
@@ -1378,7 +1387,6 @@
       if (dashView && !dashView.classList.contains('hidden')) {
         renderDashboard();
       }
-      lucide.createIcons();
     }
 
     function escapeHtml(str) {
@@ -1439,7 +1447,7 @@
         };
 
         const baseConfig = {
-          fps: 12,
+          fps: 10,
           qrbox: (viewfinderWidth, viewfinderHeight) => ({
             width: Math.max(180, Math.min(viewfinderWidth - 16, Math.floor(viewfinderWidth * 0.9))),
             height: Math.max(110, Math.min(viewfinderHeight - 16, Math.floor(viewfinderHeight * 0.6)))
@@ -1862,7 +1870,6 @@
 
     function openSettingsModal() {
       document.getElementById('settingsModal').classList.remove('hidden');
-      lucide.createIcons();
     }
 
     function closeSettingsModal() {
@@ -1894,11 +1901,25 @@
     document.getElementById('inputCloudUrl').value = cloudScriptUrl;
     if (cloudScriptUrl) {
       pull48hFromCloud(true);
-      setInterval(() => pull48hFromCloud(true), 15000);
+      setInterval(() => {
+        if (!document.hidden) pull48hFromCloud(true);
+      }, 30000);
     }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && isScanning) {
+        stopCamera();
+        showToast('Camera paused to save battery');
+      } else if (!document.hidden && cloudScriptUrl) {
+        pull48hFromCloud(true);
+      }
+    });
 
     function switchMainTab(tab) {
       const isDash = tab === 'dashboard';
+      if (isDash && isScanning) {
+        stopCamera();
+      }
       const banner = document.getElementById('statusBanner');
       if (banner) banner.classList.remove('anim-success', 'anim-repeat');
       document.getElementById('scannerHud').classList.toggle('hidden', isDash);
@@ -2132,6 +2153,7 @@
 
     document.getElementById('inputVolume').value = Math.round(state.volume * 100);
     document.getElementById('labelVolume').textContent = `${Math.round(state.volume * 100)}%`;
+    lucide.createIcons();
     renderAll();
 
 
