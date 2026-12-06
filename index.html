@@ -99,6 +99,20 @@
       </div>
     </header>
 
+    <!-- Main View Switcher (Scanner vs Daily Dashboard) -->
+    <nav class="bg-slate-900/95 border-t border-slate-800 px-3 py-1.5 grid grid-cols-2 gap-1.5">
+      <button id="btnTabScanner" type="button" class="inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-sm transition">
+        <i data-lucide="scan-barcode" class="w-3.5 h-3.5"></i>
+        <span>Scanner</span>
+      </button>
+      <button id="btnTabDashboard" type="button" class="inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:text-white transition">
+        <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i>
+        <span>Dashboard</span>
+        <span id="navDashCount" class="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-slate-700 text-emerald-300 tabular-nums">0</span>
+      </button>
+    </nav>
+
+    <div id="scannerHud">
     <!-- Live Count Strip (Always Visible Above Camera) -->
     <div class="bg-slate-800 text-white px-3 py-1.5 grid grid-cols-6 gap-1 text-center border-t border-slate-700/80">
       <div class="bg-emerald-500/15 border border-emerald-500/30 rounded-lg py-1 px-1">
@@ -151,6 +165,7 @@
           <p id="statusSub" class="text-[10px] text-slate-500 leading-tight break-words">48h duplicate guard active. Date &amp; time appear here.</p>
         </div>
       </div>
+    </div>
     </div>
   </div>
 
@@ -330,6 +345,91 @@
     </div>
   </main>
 
+  <!-- Separate Daily Dashboard View -->
+  <section id="dashboardView" class="hidden flex-1 px-3 py-3 space-y-3">
+    <!-- Date & Summary Header -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h2 class="text-sm font-bold text-slate-900">Daily Parcel Dashboard</h2>
+          <p class="text-[11px] text-slate-500">All parcels recorded in 1 day (stays saved after session reset)</p>
+        </div>
+        <input id="dashDateInput" type="date" class="rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 shrink-0" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Total Parcels (Day)</p>
+          <p id="dashTotalCount" class="text-2xl font-extrabold text-emerald-900 tabular-nums mt-0.5">0</p>
+        </div>
+        <div class="rounded-xl bg-rose-50 border border-rose-200 p-3">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-rose-700">Repeats Blocked (Day)</p>
+          <p id="dashRepeatCount" class="text-2xl font-extrabold text-rose-900 tabular-nums mt-0.5">0</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Courier Breakdown -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">Courier Breakdown</h3>
+        <span id="dashTopCourier" class="text-[11px] font-semibold text-slate-500">—</span>
+      </div>
+      <div id="dashCourierBars" class="space-y-2"></div>
+    </div>
+
+    <!-- Hourly Activity -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-2">
+      <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">Hourly Scan Activity</h3>
+      <div id="dashHourlyList" class="flex flex-wrap gap-1.5"></div>
+    </div>
+
+    <!-- Daily Log Table & Export -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="p-3.5 border-b border-slate-200 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">Daily Scan Log</h3>
+          <div class="flex items-center gap-1.5">
+            <button id="btnDashExcel" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+              <i data-lucide="table" class="w-3.5 h-3.5"></i>
+              <span>Excel</span>
+            </button>
+            <button id="btnDashPDF" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition">
+              <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+              <span>PDF</span>
+            </button>
+            <button id="btnDashClear" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              <span>Clear Day</span>
+            </button>
+          </div>
+        </div>
+        <div class="relative">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input id="dashSearch" type="text" placeholder="Search tracking no. in this day..." class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+      </div>
+
+      <div class="overflow-x-auto max-h-[380px] overflow-y-auto">
+        <table class="w-full text-left border-collapse">
+          <thead class="bg-slate-50 text-[10px] font-bold uppercase text-slate-500 sticky top-0 z-10 border-b border-slate-200">
+            <tr>
+              <th class="py-2 px-3 w-8">#</th>
+              <th class="py-2 px-3">Tracking No.</th>
+              <th class="py-2 px-3">Courier</th>
+              <th class="py-2 px-3 text-right">Time</th>
+            </tr>
+          </thead>
+          <tbody id="dashTableBody" class="divide-y divide-slate-100 text-xs"></tbody>
+        </table>
+        <div id="dashEmptyState" class="py-10 px-4 text-center text-slate-400">
+          <i data-lucide="calendar-x" class="w-8 h-8 mx-auto mb-1.5 text-slate-300"></i>
+          <p class="text-xs font-semibold text-slate-600">No parcels recorded for this date</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <footer class="px-3 py-3 text-center text-[11px] text-slate-500 border-t border-slate-200 bg-white/70 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
     <span>Designed by <span class="font-bold text-slate-800">RIZKI</span> · Universal Parcel Counter MY</span>
     <span>·</span>
@@ -486,6 +586,70 @@
 
   <script>
     const STORAGE_KEY = 'parcel_counter_my_en_v1';
+    const DAILY_LOG_KEY = 'parcel_daily_dashboard_v1';
+
+    function getLocalDateKey(d = new Date()) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    let dailyLog = {};
+    try {
+      const savedDaily = localStorage.getItem(DAILY_LOG_KEY);
+      if (savedDaily) dailyLog = JSON.parse(savedDaily) || {};
+    } catch (e) {}
+
+    function pruneDailyLog() {
+      const cutoff = new Date();
+      cutoff.setDate(cutoff.getDate() - 30);
+      const cutoffKey = getLocalDateKey(cutoff);
+      let changed = false;
+      for (const k of Object.keys(dailyLog)) {
+        if (k < cutoffKey) {
+          delete dailyLog[k];
+          changed = true;
+        }
+      }
+      if (changed) saveDailyLog();
+    }
+
+    function saveDailyLog() {
+      try {
+        localStorage.setItem(DAILY_LOG_KEY, JSON.stringify(dailyLog));
+      } catch (e) {}
+    }
+
+    function ensureDayBucket(dateKey) {
+      if (!dailyLog[dateKey]) {
+        dailyLog[dateKey] = { parcels: [], repeatsBlocked: 0 };
+      }
+      return dailyLog[dateKey];
+    }
+
+    function recordDailyParcel(record) {
+      const key = getLocalDateKey();
+      const bucket = ensureDayBucket(key);
+      if (!bucket.parcels.some(p => p.code === record.code)) {
+        bucket.parcels.unshift({
+          code: record.code,
+          courier: record.courier,
+          courierLabel: record.courierLabel,
+          timeISO: record.firstScanISO
+        });
+        saveDailyLog();
+      }
+    }
+
+    function recordDailyRepeat() {
+      const key = getLocalDateKey();
+      const bucket = ensureDayBucket(key);
+      bucket.repeatsBlocked = (bucket.repeatsBlocked || 0) + 1;
+      saveDailyLog();
+    }
+
+    pruneDailyLog();
     const GUARD_24H_KEY = 'parcel_anti_repeat_48h_v1';
     const GUARD_TTL_MS = 48 * 60 * 60 * 1000;
 
@@ -892,6 +1056,7 @@
         history24h[code] = scanTs;
         save24hHistory();
         saveState();
+        recordDailyParcel(record);
         pushCodeToCloud(code, courier.label, scanTs);
         renderAll();
 
@@ -903,6 +1068,7 @@
         existing.repeatCount += 1;
         existing.lastScanISO = nowISO;
         state.totalRepeatsBlocked += 1;
+        recordDailyRepeat();
 
         state.parcels.splice(existingIndex, 1);
         state.parcels.unshift(existing);
@@ -912,8 +1078,9 @@
         playRepeatSound();
         showStatusBanner('repeat', existing, courier);
       } else {
-        // Blocked by 24h Guard even after session Reset / Delete!
+        // Blocked by 48h Guard even after session Reset / Delete!
         state.totalRepeatsBlocked += 1;
+        recordDailyRepeat();
         saveState();
         renderAll();
 
@@ -981,6 +1148,13 @@
         badge.textContent = `REPEAT (${record.repeatCount}x) — NOT COUNTED`;
         title.textContent = `REPEAT ALERT: ${record.code}`;
         sub.textContent = `First scan: ${formatDateTime(record.firstScanISO)} · Repeat: ${formatDateTime(record.lastScanISO || new Date().toISOString())}`;
+      }
+      const todayBucket = dailyLog[getLocalDateKey()] || { parcels: [] };
+      const navBadge = document.getElementById('navDashCount');
+      if (navBadge) navBadge.textContent = todayBucket.parcels.length;
+      const dashView = document.getElementById('dashboardView');
+      if (dashView && !dashView.classList.contains('hidden')) {
+        renderDashboard();
       }
       lucide.createIcons();
     }
@@ -1596,6 +1770,217 @@
       pull48hFromCloud(true);
       setInterval(() => pull48hFromCloud(true), 15000);
     }
+
+    function switchMainTab(tab) {
+      const isDash = tab === 'dashboard';
+      document.getElementById('scannerHud').classList.toggle('hidden', isDash);
+      document.getElementById('scannerView').classList.toggle('hidden', isDash);
+      document.getElementById('dashboardView').classList.toggle('hidden', !isDash);
+
+      const btnScan = document.getElementById('btnTabScanner');
+      const btnDash = document.getElementById('btnTabDashboard');
+      if (isDash) {
+        btnDash.className = 'inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-sm transition';
+        btnScan.className = 'inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:text-white transition';
+        renderDashboard();
+      } else {
+        btnScan.className = 'inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-sm transition';
+        btnDash.className = 'inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:text-white transition';
+      }
+      lucide.createIcons();
+    }
+
+    function renderDashboard() {
+      const dateInput = document.getElementById('dashDateInput');
+      const selectedDate = dateInput.value || getLocalDateKey();
+      const bucket = dailyLog[selectedDate] || { parcels: [], repeatsBlocked: 0 };
+      const list = bucket.parcels || [];
+
+      document.getElementById('dashTotalCount').textContent = list.length;
+      document.getElementById('dashRepeatCount').textContent = bucket.repeatsBlocked || 0;
+
+      const courierMeta = [
+        { key: 'SPXMY', label: 'Shopee Xpress (SPXMY)', bar: 'bg-orange-500' },
+        { key: 'JNT', label: 'J&T Express (JNT)', bar: 'bg-red-500' },
+        { key: 'POSLAJU', label: 'Pos Laju', bar: 'bg-amber-500' },
+        { key: 'NINJAVAN', label: 'Ninja Van', bar: 'bg-rose-500' },
+        { key: 'FLASH', label: 'Flash Express', bar: 'bg-yellow-500' },
+        { key: 'OTHER', label: 'General / Other', bar: 'bg-slate-500' }
+      ];
+      const counts = { SPXMY: 0, JNT: 0, POSLAJU: 0, NINJAVAN: 0, FLASH: 0, OTHER: 0 };
+      const hours = {};
+      for (const p of list) {
+        counts[p.courier] = (counts[p.courier] || 0) + 1;
+        try {
+          const hr = String(new Date(p.timeISO).getHours()).padStart(2, '0') + ':00';
+          hours[hr] = (hours[hr] || 0) + 1;
+        } catch (e) {}
+      }
+
+      const maxCourier = Math.max(1, list.length);
+      let topLabel = '—';
+      let topVal = 0;
+      courierMeta.forEach(c => {
+        if (counts[c.key] > topVal) {
+          topVal = counts[c.key];
+          topLabel = `${c.label.split(' (')[0]} (${topVal})`;
+        }
+      });
+      document.getElementById('dashTopCourier').textContent = topVal > 0 ? `Top: ${topLabel}` : '—';
+
+      document.getElementById('dashCourierBars').innerHTML = courierMeta.map(c => {
+        const val = counts[c.key] || 0;
+        const pct = list.length > 0 ? Math.round((val / maxCourier) * 100) : 0;
+        return `
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="font-semibold text-slate-700">${c.label}</span>
+              <span class="font-bold text-slate-900 tabular-nums">${val} (${pct}%)</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+              <div class="h-full rounded-full ${c.bar} transition-all" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const hourKeys = Object.keys(hours).sort();
+      const hourlyEl = document.getElementById('dashHourlyList');
+      if (hourKeys.length === 0) {
+        hourlyEl.innerHTML = '<span class="text-[11px] text-slate-400">No hourly activity yet.</span>';
+      } else {
+        hourlyEl.innerHTML = hourKeys.map(h => `
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-700 tabular-nums">
+            <span>${h}</span>
+            <span class="px-1.5 py-0.2 rounded bg-slate-900 text-white font-bold">${hours[h]}</span>
+          </span>
+        `).join('');
+      }
+
+      const q = (document.getElementById('dashSearch').value || '').trim().toUpperCase();
+      const filtered = q ? list.filter(p => p.code.includes(q)) : list;
+      const tbody = document.getElementById('dashTableBody');
+      const empty = document.getElementById('dashEmptyState');
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+      } else {
+        empty.classList.add('hidden');
+        tbody.innerHTML = filtered.map((p, idx) => {
+          const cInfo = detectCourier(p.code);
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2 px-3 font-semibold text-slate-400 tabular-nums">${filtered.length - idx}</td>
+              <td class="py-2 px-3 mono font-bold text-slate-900">${escapeHtml(p.code)}</td>
+              <td class="py-2 px-3"><span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${cInfo.badgeClass}">${cInfo.label}</span></td>
+              <td class="py-2 px-3 text-right text-slate-500 tabular-nums">${formatTime(p.timeISO)}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+      lucide.createIcons();
+    }
+
+    document.getElementById('btnTabScanner').addEventListener('click', () => switchMainTab('scanner'));
+    document.getElementById('btnTabDashboard').addEventListener('click', () => switchMainTab('dashboard'));
+    document.getElementById('dashDateInput').value = getLocalDateKey();
+    document.getElementById('dashDateInput').addEventListener('change', renderDashboard);
+    document.getElementById('dashSearch').addEventListener('input', renderDashboard);
+
+    document.getElementById('btnDashClear').addEventListener('click', () => {
+      const selectedDate = document.getElementById('dashDateInput').value || getLocalDateKey();
+      const bucket = dailyLog[selectedDate];
+      if (!bucket || (!bucket.parcels.length && !bucket.repeatsBlocked)) {
+        showToast('No daily records for this date');
+        return;
+      }
+      openModal('Clear Daily Dashboard?', `Erase ${bucket.parcels.length} daily record(s) for ${selectedDate}?`, () => {
+        delete dailyLog[selectedDate];
+        saveDailyLog();
+        renderAll();
+        renderDashboard();
+        showToast(`Daily log cleared for ${selectedDate}`);
+      });
+    });
+
+    document.getElementById('btnDashExcel').addEventListener('click', () => {
+      const selectedDate = document.getElementById('dashDateInput').value || getLocalDateKey();
+      const bucket = dailyLog[selectedDate] || { parcels: [], repeatsBlocked: 0 };
+      if (!bucket.parcels.length) {
+        showToast('No daily parcels to export');
+        return;
+      }
+      if (typeof XLSX === 'undefined') {
+        showToast('Excel library not loaded');
+        return;
+      }
+      const counts = { SPXMY: 0, JNT: 0, POSLAJU: 0, NINJAVAN: 0, FLASH: 0, OTHER: 0 };
+      bucket.parcels.forEach(p => { counts[p.courier] = (counts[p.courier] || 0) + 1; });
+      const summaryRows = [
+        ['Daily Parcel Report', selectedDate],
+        ['Total Parcels', bucket.parcels.length],
+        ['Repeats Blocked', bucket.repeatsBlocked || 0],
+        ['', ''],
+        ['Courier', 'Count'],
+        ['Shopee Xpress (SPXMY)', counts.SPXMY],
+        ['J&T Express (JNT)', counts.JNT],
+        ['Pos Laju', counts.POSLAJU],
+        ['Ninja Van', counts.NINJAVAN],
+        ['Flash Express', counts.FLASH],
+        ['General / Other', counts.OTHER]
+      ];
+      const detailRows = [
+        ['No', 'Tracking No', 'Courier', 'Scan Time'],
+        ...bucket.parcels.map((p, i) => [bucket.parcels.length - i, p.code, p.courierLabel || p.courier, formatTime(p.timeISO)])
+      ];
+      const wb = XLSX.utils.book_new();
+      const wsSum = XLSX.utils.aoa_to_sheet(summaryRows);
+      const wsDet = XLSX.utils.aoa_to_sheet(detailRows);
+      wsSum['!cols'] = [{ wch: 24 }, { wch: 18 }];
+      wsDet['!cols'] = [{ wch: 6 }, { wch: 24 }, { wch: 16 }, { wch: 16 }];
+      XLSX.utils.book_append_sheet(wb, wsSum, 'Daily Summary');
+      XLSX.utils.book_append_sheet(wb, wsDet, 'Daily Parcels');
+      XLSX.writeFile(wb, `daily_parcel_report_${selectedDate}.xlsx`);
+      showToast('Daily Excel downloaded');
+    });
+
+    document.getElementById('btnDashPDF').addEventListener('click', () => {
+      const selectedDate = document.getElementById('dashDateInput').value || getLocalDateKey();
+      const bucket = dailyLog[selectedDate] || { parcels: [], repeatsBlocked: 0 };
+      if (!bucket.parcels.length) {
+        showToast('No daily parcels to export');
+        return;
+      }
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast('PDF library not loaded');
+        return;
+      }
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const counts = { SPXMY: 0, JNT: 0, POSLAJU: 0, NINJAVAN: 0, FLASH: 0, OTHER: 0 };
+      bucket.parcels.forEach(p => { counts[p.courier] = (counts[p.courier] || 0) + 1; });
+
+      doc.setFontSize(16);
+      doc.setFont('helvetica', 'bold');
+      doc.text(`Daily Parcel Report — ${selectedDate}`, 14, 18);
+      doc.setFontSize(10);
+      doc.text(`Total: ${bucket.parcels.length}   |   Repeats Blocked: ${bucket.repeatsBlocked || 0}`, 14, 27);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.text(`SPXMY: ${counts.SPXMY}   |   J&T: ${counts.JNT}   |   Pos Laju: ${counts.POSLAJU}   |   Other: ${counts.NINJAVAN + counts.FLASH + counts.OTHER}`, 14, 33);
+
+      doc.autoTable({
+        startY: 39,
+        head: [['#', 'Tracking No.', 'Courier', 'Scan Time']],
+        body: bucket.parcels.map((p, i) => [bucket.parcels.length - i, p.code, p.courierLabel || p.courier, formatTime(p.timeISO)]),
+        styles: { fontSize: 8.5, cellPadding: 2.5 },
+        headStyles: { fillColor: [15, 23, 42], textColor: 255, fontStyle: 'bold' },
+        alternateRowStyles: { fillColor: [248, 250, 252] }
+      });
+      doc.save(`daily_parcel_report_${selectedDate}.pdf`);
+      showToast('Daily PDF downloaded');
+    });
 
     document.getElementById('selectScanLock').addEventListener('change', (e) => {
       state.scanLock = e.target.value || 'ALL';
