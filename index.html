@@ -173,6 +173,22 @@
             <span id="camStatePill" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 shrink-0">Camera Off</span>
           </div>
 
+          <!-- Scan Lock Selector -->
+          <div id="scanLockBar" class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 transition">
+            <label for="selectScanLock" class="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-700 shrink-0">
+              <i id="iconScanLock" data-lucide="unlock" class="w-3.5 h-3.5 text-slate-400"></i>
+              <span>Scan Lock:</span>
+            </label>
+            <select id="selectScanLock" class="flex-1 text-xs font-semibold bg-white border border-slate-300 rounded-lg px-2 py-1 text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="ALL">All Couriers (Unlocked)</option>
+              <option value="JNT">J&amp;T / TikTok Only (JNT)</option>
+              <option value="SPXMY">Shopee Xpress Only (SPXMY)</option>
+              <option value="POSLAJU">Pos Laju Only</option>
+              <option value="NINJAVAN">Ninja Van Only</option>
+              <option value="FLASH">Flash Express Only</option>
+            </select>
+          </div>
+
           <div class="relative rounded-xl overflow-hidden bg-slate-900 min-h-[200px] flex items-center justify-center">
             <div id="qr-reader" class="w-full"></div>
             <div id="camPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center text-center p-5 text-slate-300 pointer-events-none">
@@ -479,7 +495,8 @@
       audioEnabled: true,
       secondSfxEnabled: true,
       voiceEnabled: true,
-      volume: 1.0
+      volume: 1.0,
+      scanLock: 'ALL'
     };
 
     let history24h = {};
@@ -786,9 +803,25 @@
       return { valid: true };
     }
 
+    let lastLockToastTime = 0;
+
+    function getScanLockLabel(key) {
+      const map = {
+        JNT: 'J&T / TikTok',
+        SPXMY: 'SPXMY',
+        POSLAJU: 'Pos Laju',
+        NINJAVAN: 'Ninja Van',
+        FLASH: 'Flash Express'
+      };
+      return map[key] || key;
+    }
+
     function processCode(rawInput, source = 'manual') {
       const code = String(rawInput || '').trim().toUpperCase();
       if (!code) return;
+
+      const courier = detectCourier(code);
+      const activeLock = state.scanLock || 'ALL';
 
       if (source === 'camera') {
         const now = Date.now();
@@ -802,13 +835,22 @@
           }
         }
 
-        // 2. Cooldown for identical code already processed
+        // 2. Scan Lock filter (ignore other couriers without blocking target courier)
+        if (activeLock !== 'ALL' && courier.key !== activeLock) {
+          if (now - lastLockToastTime > 1500) {
+            lastLockToastTime = now;
+            showToast(`Scan Lock (${getScanLockLabel(activeLock)}): Ignored ${courier.label}`);
+          }
+          return;
+        }
+
+        // 3. Cooldown for identical code already processed
         const cooldownMs = parseInt(document.getElementById('selectCooldown').value, 10) || 0;
         if (cooldownMs > 0 && code === lastCameraCode && (now - lastCameraTime) < cooldownMs) {
           return;
         }
 
-        // 3. 2-Frame consensus verify to prevent single-frame partial/misread errors
+        // 4. 2-Frame consensus verify to prevent single-frame partial/misread errors
         if (document.getElementById('chkTwoFrame')?.checked) {
           if (code !== pendingFrameCode || (now - pendingFrameTime) > 1200) {
             pendingFrameCode = code;
@@ -819,20 +861,22 @@
           pendingFrameTime = 0;
         }
 
-        // 4. Prevent double-reading two different barcodes/QRs on the same label within 800ms
+        // 5. Prevent double-reading two different barcodes/QRs on the same label within 800ms
         if (code !== lastCameraCode && (now - lastAnyCameraTime) < 800) {
           return;
         }
         lastCameraCode = code;
         lastCameraTime = now;
         lastAnyCameraTime = now;
+      } else if (activeLock !== 'ALL' && courier.key !== activeLock) {
+        showToast(`Scan Lock (${getScanLockLabel(activeLock)}): ${code} (${courier.label}) ignored`);
+        return;
       }
 
       prune24hHistory();
       const nowISO = new Date().toISOString();
       const existingIndex = state.parcels.findIndex(p => p.code === code);
       const guardTimestamp = history24h[code];
-      const courier = detectCourier(code);
 
       if (existingIndex === -1 && !guardTimestamp) {
         const record = {
@@ -989,6 +1033,22 @@
       const voiceBtn = document.getElementById('btnToggleVoice');
       document.getElementById('labelAudio').textContent = state.audioEnabled ? 'Beep: ON' : 'Beep: OFF';
       document.getElementById('labelVoice').textContent = state.voiceEnabled ? 'Voice: ON' : 'Voice: OFF';
+      const lockSel = document.getElementById('selectScanLock');
+      const lockBar = document.getElementById('scanLockBar');
+      const lockIcon = document.getElementById('iconScanLock');
+      const curLock = state.scanLock || 'ALL';
+      if (lockSel && lockSel.value !== curLock) lockSel.value = curLock;
+      if (lockBar && lockIcon) {
+        if (curLock !== 'ALL') {
+          lockBar.className = 'flex items-center justify-between gap-2 bg-amber-50 border border-amber-300 rounded-xl px-2.5 py-1.5 transition';
+          lockIcon.setAttribute('data-lucide', 'lock');
+          lockIcon.className = 'w-3.5 h-3.5 text-amber-600';
+        } else {
+          lockBar.className = 'flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 transition';
+          lockIcon.setAttribute('data-lucide', 'unlock');
+          lockIcon.className = 'w-3.5 h-3.5 text-slate-400';
+        }
+      }
       const sfx2Btn = document.getElementById('btnToggleSecondSfx');
       const sfx2Lbl = document.getElementById('labelSecondSfx');
       if (sfx2Btn && sfx2Lbl) {
@@ -1536,6 +1596,13 @@
       pull48hFromCloud(true);
       setInterval(() => pull48hFromCloud(true), 15000);
     }
+
+    document.getElementById('selectScanLock').addEventListener('change', (e) => {
+      state.scanLock = e.target.value || 'ALL';
+      saveState();
+      renderAll();
+      showToast(state.scanLock === 'ALL' ? 'Scan Lock disabled (All Couriers)' : `Scan Lock active: ${getScanLockLabel(state.scanLock)} only`);
+    });
 
     document.getElementById('inputVolume').value = Math.round(state.volume * 100);
     document.getElementById('labelVolume').textContent = `${Math.round(state.volume * 100)}%`;
